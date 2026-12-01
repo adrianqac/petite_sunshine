@@ -1,0 +1,1 @@
+ALTER TABLE "suppliers" DROP COLUMN "commission_rate_bps";

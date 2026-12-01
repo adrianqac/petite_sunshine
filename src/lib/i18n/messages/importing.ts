@@ -1,0 +1,166 @@
+const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+export const es = {
+  page: {
+    title: "Importar desde Excel",
+    subtitle: "Carga muchas prendas de una vez, sin teclearlas una por una.",
+    step1: "Descarga la plantilla y llénala (o pega ahí tu lista actual).",
+    step2Required: "Obligatorias:",
+    step2Gender: "(Girl o Boy) y",
+    step2Rest: "Talla, marca, color, estado, costo, notas y",
+    step2Optional:
+      "son opcionales. La talla puede ir en español o en inglés (CH o S, G o L, EG o XL): se guarda igual.",
+    step3: "Súbela, revisa la vista previa y confirma. Cada prenda recibe su código de etiqueta.",
+    limits: (max: number, categories: string) =>
+      `Máximo ${max} prendas por archivo. Categorías: ${categories}. En la columna Consignor va su prefijo o su nombre; si la dejas vacía, la prenda queda a nombre del que elijas abajo. Así puedes subir en un solo archivo ropa de varios consignantes.`,
+    sheetNote: "La plantilla viene en inglés; los archivos viejos con encabezados en español también se leen.",
+    template: "Descargar plantilla",
+    back: "← Volver al inventario",
+  },
+  form: {
+    loaded: (count: number) => `Se cargaron ${n(count, "prenda", "prendas")}`,
+    range: (from: string, to: string) =>
+      `Del ${from} al ${to} (según el dueño). Imprime las etiquetas o escribe el código en cada prenda.`,
+    printLabels: "Imprimir etiquetas",
+    seeInventory: "Ver inventario",
+    whose: "¿De quién es la ropa?",
+    fromColumn: "Lo dice la columna Consignor del Excel",
+    ownStock: (name: string) => `Stock propio · ${name}`,
+    whoseHint: "Se usa en las filas que dejen vacía la columna Consignor.",
+    file: "Archivo de Excel (.xlsx)",
+    checking: "Revisando…",
+    check: "Revisar archivo",
+    preview: (file: string) => `Vista previa · ${file}`,
+    ignored: (cols: string) => `Estas columnas no las conozco y no se importan: ${cols}.`,
+    blocked: (count: number) =>
+      `${n(count, "fila", "filas")} con problemas. No se importa nada hasta corregirlas.`,
+    row: (line: number) => `Fila ${line}:`,
+    more: (count: number) => `…y ${count} más.`,
+    fixAndRetry: "Corrige el Excel y vuelve a subirlo.",
+    ready: (count: number) => `${count} ${count === 1 ? "prenda lista" : "prendas listas"} para importar.`,
+    duplicates: (count: number, lines: string) =>
+      `${count} ${count === 1 ? "parece repetida" : "parecen repetidas"} (filas ${lines}). Si ya subiste este archivo antes, no lo confirmes de nuevo.`,
+    maybeDuplicate: "repetida?",
+    rowDetail: (line: number) => `Fila ${line}`,
+    cost: (amount: string) => `costo ${amount}`,
+    importing: "Importando…",
+    submit: (count: number) => `Importar ${n(count, "prenda", "prendas")}`,
+  },
+  errors: {
+    ownerInactive: "Ese consignante ya no está activo; elige otro.",
+    noFile: "Elige un archivo de Excel (.xlsx).",
+    tooBig: "El archivo pesa más de 2 MB. Divídelo en varios.",
+    notXlsx: "Solo se aceptan archivos .xlsx. Si tienes un .xls o .csv, ábrelo en Excel y guárdalo como .xlsx.",
+    unreadable: "No pude leer el archivo; parece dañado o no es un Excel válido.",
+    duplicate: "parece repetida: ya hay una igual en el inventario o antes en este archivo",
+    payloadUnreadable: "No se pudo leer la carga. Vuelve a subir el archivo.",
+    payloadInvalid: "La carga no es válida. Vuelve a subir el archivo.",
+    ownersChanged: "Algún consignante de la carga ya no está activo. Vuelve a subir el archivo.",
+  },
+  /** Lo que encuentra la lectura del Excel, fila por fila. */
+  sheet: {
+    empty: "El archivo está vacío.",
+    missingColumns: (cols: string) =>
+      `Faltan columnas obligatorias: ${cols}. Usa la plantilla para no equivocarte con los encabezados.`,
+    noRows: "El archivo no trae ninguna prenda debajo de los encabezados.",
+    tooManyRows: (rows: number, max: number) =>
+      `El archivo trae ${rows} filas y el máximo por carga es ${max}. Divídelo en varios archivos.`,
+    noTitle: "falta el título",
+    titleTooLong: (max: number) => `el título pasa de ${max} caracteres`,
+    noCategory: "falta la categoría",
+    badCategory: (v: string) => `la categoría "${v}" no existe`,
+    noGender: "falta el sexo (Girl o Boy)",
+    badGender: (v: string) => `el sexo "${v}" no existe; usa Girl o Boy`,
+    noPrice: "falta el precio",
+    badPrice: "el precio no es un número válido",
+    badCost: "el costo no es un número válido",
+    badCondition: (v: string) => `el estado "${v}" no existe`,
+    tooLong: (field: "size" | "brand" | "color" | "notes", max: number) =>
+      `${{ size: "la talla", brand: "la marca", color: "el color", notes: "las notas" }[field]} pasa de ${max} caracteres`,
+    ambiguousOwner: (v: string, prefixes: string) => `hay varios consignantes llamados "${v}"; usa su prefijo (${prefixes})`,
+    unknownOwner: (v: string) => `el consignante "${v}" no existe o está pausado`,
+    noOwner: "falta el consignante: llénalo en la columna o elige uno en el formulario",
+  },
+};
+
+export const en: typeof es = {
+  page: {
+    title: "Import from Excel",
+    subtitle: "Load many items at once, without typing them one by one.",
+    step1: "Download the template and fill it in (or paste your current list into it).",
+    step2Required: "Required:",
+    step2Gender: "(Girl or Boy) and",
+    step2Rest: "Size, brand, color, condition, cost, notes and",
+    step2Optional:
+      "are optional. Sizes can be in Spanish or English (CH or S, G or L, EG or XL): they're saved the same way.",
+    step3: "Upload it, check the preview and confirm. Each item gets its label code.",
+    limits: (max: number, categories: string) =>
+      `Up to ${max} items per file. Categories: ${categories}. The Consignor column takes their prefix or name; if you leave it empty, the item goes to whoever you pick below. That way one file can hold clothes from several consignors.`,
+    sheetNote: "Older files with Spanish headers are still read.",
+    template: "Download template",
+    back: "← Back to inventory",
+  },
+  form: {
+    loaded: (count: number) => `Loaded ${n(count, "item", "items")}`,
+    range: (from: string, to: string) =>
+      `From ${from} to ${to} (by owner). Print the labels or write the code on each item.`,
+    printLabels: "Print labels",
+    seeInventory: "See inventory",
+    whose: "Whose clothes are these?",
+    fromColumn: "Use the Consignor column in the Excel file",
+    ownStock: (name: string) => `Own stock · ${name}`,
+    whoseHint: "Used for rows that leave the Consignor column empty.",
+    file: "Excel file (.xlsx)",
+    checking: "Checking…",
+    check: "Check file",
+    preview: (file: string) => `Preview · ${file}`,
+    ignored: (cols: string) => `These columns aren't recognized and won't be imported: ${cols}.`,
+    blocked: (count: number) => `${n(count, "row", "rows")} with problems. Nothing is imported until they're fixed.`,
+    row: (line: number) => `Row ${line}:`,
+    more: (count: number) => `…and ${count} more.`,
+    fixAndRetry: "Fix the Excel file and upload it again.",
+    ready: (count: number) => `${n(count, "item", "items")} ready to import.`,
+    duplicates: (count: number, lines: string) =>
+      `${count} ${count === 1 ? "looks like a duplicate" : "look like duplicates"} (rows ${lines}). If you've already uploaded this file, don't confirm it again.`,
+    maybeDuplicate: "duplicate?",
+    rowDetail: (line: number) => `Row ${line}`,
+    cost: (amount: string) => `cost ${amount}`,
+    importing: "Importing…",
+    submit: (count: number) => `Import ${n(count, "item", "items")}`,
+  },
+  errors: {
+    ownerInactive: "That consignor is no longer active; choose another.",
+    noFile: "Choose an Excel file (.xlsx).",
+    tooBig: "The file is larger than 2 MB. Split it into several.",
+    notXlsx: "Only .xlsx files are accepted. If you have an .xls or .csv, open it in Excel and save it as .xlsx.",
+    unreadable: "Couldn't read the file; it looks damaged or isn't a valid Excel file.",
+    duplicate: "looks like a duplicate: there's an identical one in inventory or earlier in this file",
+    payloadUnreadable: "Couldn't read the upload. Upload the file again.",
+    payloadInvalid: "The upload isn't valid. Upload the file again.",
+    ownersChanged: "A consignor in this upload is no longer active. Upload the file again.",
+  },
+  sheet: {
+    empty: "The file is empty.",
+    missingColumns: (cols: string) =>
+      `Missing required columns: ${cols}. Use the template to get the headers right.`,
+    noRows: "The file has no items below the headers.",
+    tooManyRows: (rows: number, max: number) =>
+      `The file has ${rows} rows and the maximum per upload is ${max}. Split it into several files.`,
+    noTitle: "missing title",
+    titleTooLong: (max: number) => `the title is longer than ${max} characters`,
+    noCategory: "missing category",
+    badCategory: (v: string) => `the category "${v}" doesn't exist`,
+    noGender: "missing gender (Girl or Boy)",
+    badGender: (v: string) => `the gender "${v}" doesn't exist; use Girl or Boy`,
+    noPrice: "missing price",
+    badPrice: "the price isn't a valid number",
+    badCost: "the cost isn't a valid number",
+    badCondition: (v: string) => `the condition "${v}" doesn't exist`,
+    tooLong: (field: "size" | "brand" | "color" | "notes", max: number) =>
+      `the ${field} is longer than ${max} characters`,
+    ambiguousOwner: (v: string, prefixes: string) =>
+      `there are several consignors named "${v}"; use their prefix (${prefixes})`,
+    unknownOwner: (v: string) => `the consignor "${v}" doesn't exist or is paused`,
+    noOwner: "missing consignor: fill in the column or choose one in the form",
+  },
+};

@@ -1,26 +1,121 @@
 @import "tailwindcss";
 
+/* Paleta acorde al logo de Petite Sunshine: crema soleado de fondo y coral
+   como acento (oscurecido lo justo para que el texto blanco encima se lea).
+   La ropa en las fotos es la que debe llamar la atención, la interfaz solo la
+   sostiene. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #fffaf0;
+  --surface: #ffffff;
+  --surface-2: #fff3e3;
+  --text: #3a2a24;
+  --muted: #8a6a5c;
+  --border: #f6e3d2;
+  --accent: #c04a33;
+  --accent-text: #ffffff;
+  --accent-soft: #ffe7dd;
+  --sun: #ffbb56;
+  --ok: #2f7d6f;
+  --ok-soft: #e1f2ec;
+  --warn: #9a6414;
+  --warn-soft: #fff0d4;
+  --danger: #a83232;
+  --danger-soft: #f8e3e3;
 }
 
+/*
+ * A propósito, sin bloque @media (prefers-color-scheme: dark): el negocio
+ * quiere un solo tema, siempre claro, para que combine con el crema del
+ * logo — sin importar si el teléfono de quien lo usa está en modo oscuro.
+ */
+
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-sun: var(--sun);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  /* Evita que los controles nativos (scrollbar, selects) se pongan oscuros
+     aunque el sistema esté en modo oscuro: el tema siempre es claro. */
+  color-scheme: light;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  /* Manchas suaves de acuarela, como el fondo del logo: dos nubes de color
+     fijas detrás del contenido, apenas visibles, nunca compitiendo con las
+     fotos de las prendas ni con el texto. */
+  background:
+    radial-gradient(60% 40% at 12% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(55% 45% at 100% 18%, color-mix(in srgb, var(--sun) 22%, transparent), transparent 70%),
+    radial-gradient(50% 40% at 8% 100%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
+    var(--bg);
+  color: var(--text);
+}
+
+/* El código de etiqueta se lee y se teclea todo el día: siempre monoespaciado,
+   con la separación suficiente para no confundir 0 con O. */
+.code {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+input,
+select,
+textarea {
+  font-size: 16px; /* evita que iOS haga zoom al enfocar un campo */
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff;
+    color: #000;
+  }
+}
+
+/* Entrada suave de toasts y diálogos. Sin movimiento si la persona lo pidió. */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+.toast-in {
+  animation: toast-in 180ms ease-out;
+}
+.dialog-in[open] {
+  animation: toast-in 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-in,
+  .dialog-in[open] {
+    animation: none;
+  }
 }

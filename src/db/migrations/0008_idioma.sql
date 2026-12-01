@@ -1,0 +1,1 @@
+ALTER TABLE "suppliers" ADD COLUMN "locale" varchar(2);

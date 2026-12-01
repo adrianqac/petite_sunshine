@@ -1,0 +1,86 @@
+/**
+ * Nombres para mostrar del vocabulario fijo. Las llaves son los valores que se
+ * guardan en la base (en español, ver `src/lib/catalog.ts`) y no cambian con el
+ * idioma: solo cambia cómo se leen.
+ */
+export const es = {
+  category: {
+    Blusa: "Blusa",
+    Camisa: "Camisa",
+    Playera: "Playera",
+    Suéter: "Suéter",
+    Sudadera: "Sudadera",
+    Chamarra: "Chamarra",
+    Abrigo: "Abrigo",
+    Vestido: "Vestido",
+    Falda: "Falda",
+    Pantalón: "Pantalón",
+    Jeans: "Jeans",
+    Short: "Short",
+    Conjunto: "Conjunto",
+    "Ropa deportiva": "Ropa deportiva",
+    Zapatos: "Zapatos",
+    Bolsa: "Bolsa",
+    Accesorio: "Accesorio",
+    Otro: "Otro",
+  } as Record<string, string>,
+  gender: { mujer: "Niña", hombre: "Niño" } as Record<string, string>,
+  condition: {
+    nuevo_con_etiqueta: "Nuevo con etiqueta",
+    como_nuevo: "Como nuevo",
+    muy_bueno: "Muy buen estado",
+    bueno: "Buen estado",
+    con_detalles: "Con detalles",
+  } as Record<string, string>,
+  status: {
+    available: "Disponible",
+    reserved: "Apartada",
+    sold: "Vendida",
+    returned: "Devuelta al dueño",
+    lost: "Extraviada",
+  } as Record<string, string>,
+  channel: { presencial: "Presencial", whatsapp: "WhatsApp", instagram: "Instagram", otro: "Otro" } as Record<string, string>,
+  payment: { efectivo: "Efectivo", transferencia: "Transferencia", tarjeta: "Tarjeta", otro: "Otro" } as Record<string, string>,
+  size: { Unitalla: "Unitalla" } as Record<string, string>,
+};
+
+export const en: typeof es = {
+  category: {
+    Blusa: "Blouse",
+    Camisa: "Shirt",
+    Playera: "T-shirt",
+    Suéter: "Sweater",
+    Sudadera: "Sweatshirt",
+    Chamarra: "Jacket",
+    Abrigo: "Coat",
+    Vestido: "Dress",
+    Falda: "Skirt",
+    Pantalón: "Pants",
+    Jeans: "Jeans",
+    Short: "Shorts",
+    Conjunto: "Set",
+    "Ropa deportiva": "Activewear",
+    Zapatos: "Shoes",
+    Bolsa: "Bag",
+    Accesorio: "Accessory",
+    Otro: "Other",
+  },
+  gender: { mujer: "Girl", hombre: "Boy" },
+  condition: {
+    nuevo_con_etiqueta: "New with tags",
+    como_nuevo: "Like new",
+    muy_bueno: "Very good",
+    bueno: "Good",
+    con_detalles: "Has flaws",
+  },
+  status: {
+    available: "Available",
+    reserved: "On hold",
+    sold: "Sold",
+    returned: "Returned to owner",
+    lost: "Lost",
+  },
+  channel: { presencial: "In store", whatsapp: "WhatsApp", instagram: "Instagram", otro: "Other" },
+  payment: { efectivo: "Cash", transferencia: "Bank transfer", tarjeta: "Card", otro: "Other" },
+  size: { Unitalla: "One size" },
+};

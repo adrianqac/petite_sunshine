@@ -1,0 +1,41 @@
+export const es = {
+  print: "Imprimir",
+  single: { title: "Imprimir etiqueta", back: "Volver a la prenda" },
+  sheet: {
+    title: "Etiquetas",
+    justAdded: (n: number) => `${n} prenda${n === 1 ? "" : "s"} recién registrada${n === 1 ? "" : "s"}`,
+    onFloor: (n: number) => `${n} prenda${n === 1 ? "" : "s"} en piso`,
+    hint: "Toca las etiquetas que quieras imprimir: sale una por etiqueta del rollo de la Phomemo, lista para pegar o engrapar a su prenda. Si no tienes impresora a la mano, basta con escribir el código con plumón.",
+    seeAllOnFloor: "Ver todas las prendas en piso",
+    searchPlaceholder: "Código, marca o prenda",
+    whose: "De quién",
+    emptySearch: "No hay prendas con esa búsqueda",
+    emptyFloor: "No hay prendas en piso",
+    emptySearchHint: "Prueba con otra búsqueda.",
+    emptyFloorHint: "Da de alta prendas y vuelve aquí.",
+    selected: (n: number, total: number) => `${n} de ${total} seleccionada${total === 1 ? "" : "s"}`,
+    printAll: "Imprimir todas",
+    printSelected: (n: number) => (n ? `Imprimir ${n} seleccionada${n === 1 ? "" : "s"}` : "Imprimir seleccionadas"),
+  },
+};
+
+export const en: typeof es = {
+  print: "Print",
+  single: { title: "Print label", back: "Back to item" },
+  sheet: {
+    title: "Labels",
+    justAdded: (n: number) => `${n} item${n === 1 ? "" : "s"} just added`,
+    onFloor: (n: number) => `${n} item${n === 1 ? "" : "s"} on the floor`,
+    hint: "Tap the labels you want to print: each one comes out on its own label from the Phomemo roll, ready to stick or staple to the item. If there's no printer at hand, just write the code with a marker.",
+    seeAllOnFloor: "See all items on the floor",
+    searchPlaceholder: "Code, brand or item",
+    whose: "Owner",
+    emptySearch: "No items match that search",
+    emptyFloor: "No items on the floor",
+    emptySearchHint: "Try another search.",
+    emptyFloorHint: "Add items and come back here.",
+    selected: (n: number, total: number) => `${n} of ${total} selected`,
+    printAll: "Print all",
+    printSelected: (n: number) => (n ? `Print ${n} selected` : "Print selected"),
+  },
+};
