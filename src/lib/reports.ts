@@ -140,7 +140,7 @@ export function aggregateSales(lines: ReportLine[], scope: Scope) {
     byDay: [...days.values()]
       .map((d) => ({ key: d.key, items: d.items, grossCents: d.grossCents, tickets: d.tickets.size }))
       .sort((a, b) => (a.key < b.key ? 1 : -1)),
-    // Cada prenda es única, así que "más vendido" tiene sentido por tipo y marca, no por pieza.
+    // Casi toda prenda es única, así que "más vendido" tiene sentido por tipo y marca, no por pieza.
     byCategory: [...categories.values()].sort(byMostSold),
     byGender: [...genders.values()].sort(byMostSold),
     byBrand: [...brands.values()].filter((b) => b.key !== "").sort(byMostSold),
@@ -220,7 +220,8 @@ export async function investment(scope: Scope, from?: Date, to?: Date) {
     );
 
   const [looseRow] = await db
-    .select({ total: sql<number>`coalesce(sum(${items.costCents}), 0)::int` })
+    // El costo es por pieza: cuentan todas las que entraron, vendidas o no.
+    .select({ total: sql<number>`coalesce(sum(${items.costCents} * ${items.quantity}), 0)::int` })
     .from(items)
     .where(
       and(
@@ -253,12 +254,12 @@ export async function recoveredAllTime(scope: Scope): Promise<number> {
   return lines.reduce((a, l) => a + keptCents(l, scope), 0);
 }
 
-/** Valor a precio de lista de lo que sigue en el piso (disponible o apartado). */
+/** Piezas y valor a precio de lista de lo que sigue en el piso (disponible o apartado). */
 export async function stockToSell(scope: Scope) {
   const [row] = await db
     .select({
-      count: sql<number>`count(*)::int`,
-      valueCents: sql<number>`coalesce(sum(${items.listPriceCents}), 0)::int`,
+      count: sql<number>`coalesce(sum(${items.stock}), 0)::int`,
+      valueCents: sql<number>`coalesce(sum(${items.listPriceCents} * ${items.stock}), 0)::int`,
     })
     .from(items)
     .where(and(investorFilter(items.supplierId, scope), inArray(items.status, ["available", "reserved"])));

@@ -6,6 +6,7 @@ import { getCurrentSupplier } from "@/lib/auth";
 import { CATEGORIES, CONDITIONS, GENDERS } from "@/lib/catalog";
 import {
   MAX_IMPORT_ROWS,
+  MAX_QUANTITY,
   duplicateKey,
   parseItemsSheet,
   type ImportIssue,
@@ -95,6 +96,7 @@ const rowSchema = z.object({
   gender: z.enum(GENDERS.map((g) => g.value) as [string, ...string[]]),
   condition: z.enum(CONDITIONS.map((c) => c.value) as [string, ...string[]]),
   priceCents: z.number().int().min(1).max(100_000_000),
+  quantity: z.number().int().min(1).max(MAX_QUANTITY),
   costCents: z.number().int().min(0).max(100_000_000).nullable(),
   size: z.string().trim().max(16).nullable(),
   brand: z.string().trim().max(60).nullable(),

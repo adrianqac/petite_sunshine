@@ -1,5 +1,6 @@
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -11,6 +12,7 @@ import {
   uniqueIndex,
   varchar,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 /**
  * Todo el dinero se guarda en centavos (MXN) como entero.
@@ -153,7 +155,15 @@ export const items = pgTable(
     color: varchar("color", { length: 40 }),
     condition: itemCondition("condition").notNull().default("muy_bueno"),
     listPriceCents: integer("list_price_cents").notNull(),
-    /** Lo que le costó al dueño (stock propio). Solo lo ven los administradores. */
+    /**
+     * Piezas idénticas bajo este mismo código (p. ej. 10 orejeras iguales, una
+     * sola etiqueta repetida). `quantity` es cuántas entraron en total y nunca
+     * baja al vender; `stock` es cuántas siguen en piso. Lo normal en ropa de
+     * segunda mano es 1 y 1. Invariante: quantity − stock = piezas vendidas.
+     */
+    quantity: integer("quantity").notNull().default(1),
+    stock: integer("stock").notNull().default(1),
+    /** Lo que le costó al dueño cada pieza (stock propio). Solo lo ven los administradores. */
     costCents: integer("cost_cents"),
     /** Compra de la que salió la prenda. Si está ligada, su costo ya cuenta en la compra. */
     purchaseId: integer("purchase_id").references(() => purchases.id, { onDelete: "set null" }),
@@ -165,6 +175,7 @@ export const items = pgTable(
   },
   (t) => [
     uniqueIndex("items_code_idx").on(t.code),
+    check("items_stock_check", sql`${t.stock} >= 0 and ${t.stock} <= ${t.quantity}`),
     index("items_supplier_status_idx").on(t.supplierId, t.status),
     index("items_category_idx").on(t.category),
     index("items_gender_idx").on(t.gender),
@@ -234,7 +245,7 @@ export const sales = pgTable(
 
 /**
  * El renglón de venta es la unidad contable del negocio: fija a quién se le debe
- * cuánto. `commissionCents` es la parte de la tienda y `payoutCents` la de la
+ * cuánto. Siempre es una pieza: tres orejeras iguales son tres renglones. `commissionCents` es la parte de la tienda y `payoutCents` la de la
  * consignante, con la tasa congelada al momento de vender. En prendas de stock
  * propio (dueño = administrador) la tienda se queda el 100 %.
  */
@@ -271,7 +282,8 @@ export const saleItems = pgTable(
     soldAt: timestamp("sold_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    uniqueIndex("sale_items_item_idx").on(t.itemId),
+    // Una prenda con varias piezas se vende en varios renglones (uno por pieza).
+    index("sale_items_item_idx").on(t.itemId),
     index("sale_items_supplier_idx").on(t.supplierId, t.soldAt),
     index("sale_items_settlement_idx").on(t.settlementId),
   ],

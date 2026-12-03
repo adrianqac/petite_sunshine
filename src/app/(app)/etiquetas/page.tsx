@@ -46,6 +46,7 @@ export default async function EtiquetasPage({ searchParams }: PageProps<"/etique
     gender: item.gender,
     size: item.size,
     listPriceCents: item.listPriceCents,
+    stock: item.stock,
     svg: itemBarcodeSvg(item.code),
   }));
 

@@ -1,5 +1,5 @@
 export const es = {
-  list: { noPhoto: "sin foto" },
+  list: { noPhoto: "sin foto", pieces: (n: number) => `${n} pzas` },
   inventory: {
     title: "Inventario",
     tabs: { available: "Disponibles", reserved: "Apartadas", sold: "Vendidas", all: "Todas" },
@@ -34,6 +34,12 @@ export const es = {
     purchaseHint: "Si la ligas, el costo ya cuenta dentro de la compra y no se suma dos veces.",
     notes: "Notas",
     notesPlaceholder: "Pequeña mancha en el puño derecho",
+    pieces: "Piezas iguales",
+    piecesHint:
+      "Normalmente 1. Si tienes varias idénticas (p. ej. 10 orejeras iguales), comparten código y se imprime la misma etiqueta para cada una.",
+    piecesOnFloor: "Piezas en piso",
+    piecesEditHint: (total: number, sold: number) =>
+      `Han entrado ${total} en total y se ${sold === 1 ? "ha vendido 1" : `han vendido ${sold}`}. Si llegaron más, súmalas aquí.`,
   },
   photos: {
     photo: "Foto",
@@ -50,6 +56,8 @@ export const es = {
     saved: "Prenda registrada",
     writeCode: "Escribe este código en su etiqueta:",
     viewItem: "Ver la prenda",
+    samePieces: (n: number) => `Son ${n} piezas iguales: todas llevan este mismo código.`,
+    printLabels: (n: number) => `Imprimir sus ${n} etiquetas`,
     whose: "¿De quién es la ropa?",
     choose: "Elige…",
     consignors: "Consignantes",
@@ -69,6 +77,10 @@ export const es = {
     label: "Etiqueta",
     labelHint: "Escanea el código de barras en Vender para agregarla al ticket, o teclea el código.",
     printLabel: "Imprimir etiqueta",
+    printLabels: (n: number) => `Imprimir ${n} etiquetas`,
+    each: "c/u",
+    piecesOnFloor: (stock: number, total: number) => `${stock} de ${total} piezas en piso`,
+    piecesSold: (n: number) => (n === 1 ? "1 vendida" : `${n} vendidas`),
     howSold: "Cómo se vendió",
     charged: "Se cobró",
     storeRate: (rate: string) => `Tienda (${rate})`,
@@ -102,11 +114,14 @@ export const es = {
     photoSize: "La foto pesa demasiado.",
     photoSave: "No se pudo guardar la foto.",
     itemGone: "Esa prenda ya no existe.",
+    quantity: (max: number) => `Las piezas tienen que ser un número entero entre 1 y ${max}.`,
+    stockZero: "Una prenda en piso no puede quedar en 0 piezas. Si se vendió, véndela desde Vender.",
+    reservedStock: "Está apartada: cancela el apartado antes de agregarle piezas.",
   },
 };
 
 export const en: typeof es = {
-  list: { noPhoto: "no photo" },
+  list: { noPhoto: "no photo", pieces: (n: number) => `${n} pcs` },
   inventory: {
     title: "Inventory",
     tabs: { available: "Available", reserved: "On hold", sold: "Sold", all: "All" },
@@ -141,6 +156,12 @@ export const en: typeof es = {
     purchaseHint: "If you link it, the cost is already counted in the purchase and isn't added twice.",
     notes: "Notes",
     notesPlaceholder: "Small stain on the right cuff",
+    pieces: "Identical pieces",
+    piecesHint:
+      "Usually 1. If you have several identical ones (e.g. 10 matching earmuffs), they share one code and the same label is printed for each.",
+    piecesOnFloor: "Pieces on the floor",
+    piecesEditHint: (total: number, sold: number) =>
+      `${total} came in overall and ${sold} ${sold === 1 ? "has" : "have"} sold. If more arrived, add them here.`,
   },
   photos: {
     photo: "Photo",
@@ -157,6 +178,8 @@ export const en: typeof es = {
     saved: "Item saved",
     writeCode: "Write this code on its label:",
     viewItem: "View item",
+    samePieces: (n: number) => `${n} identical pieces: they all carry this same code.`,
+    printLabels: (n: number) => `Print its ${n} labels`,
     whose: "Whose clothes are these?",
     choose: "Choose…",
     consignors: "Consignors",
@@ -176,6 +199,10 @@ export const en: typeof es = {
     label: "Label",
     labelHint: "Scan the barcode in Sell to add it to the receipt, or type the code.",
     printLabel: "Print label",
+    printLabels: (n: number) => `Print ${n} labels`,
+    each: "each",
+    piecesOnFloor: (stock: number, total: number) => `${stock} of ${total} pieces on the floor`,
+    piecesSold: (n: number) => `${n} sold`,
     howSold: "How it sold",
     charged: "Charged",
     storeRate: (rate: string) => `Store (${rate})`,
@@ -209,5 +236,8 @@ export const en: typeof es = {
     photoSize: "The photo is too large.",
     photoSave: "Couldn't save the photo.",
     itemGone: "That item no longer exists.",
+    quantity: (max: number) => `Pieces must be a whole number from 1 to ${max}.`,
+    stockZero: "An item on the floor can't have 0 pieces. If it sold, ring it up in Sell.",
+    reservedStock: "It's on hold: cancel the hold before adding pieces.",
   },
 };

@@ -25,6 +25,7 @@ describe("parseItemsSheet", () => {
         gender: "mujer",
         condition: "como_nuevo",
         priceCents: 25000,
+        quantity: 1,
         costCents: 8000,
         size: "M",
         brand: "Zara",
@@ -38,9 +39,24 @@ describe("parseItemsSheet", () => {
   });
 
   it("reconoce encabezados sin acentos, en otro orden y con asteriscos", () => {
-    const r = parseItemsSheet([["PRECIO DE VENTA *", "categoria *", "Prenda *", "Cantidad", "GÉNERO"], [100, "Falda", "Falda roja", 3, "dama"]], ctx);
+    const r = parseItemsSheet([["PRECIO DE VENTA *", "categoria *", "Prenda *", "Talla de zapato", "GÉNERO"], [100, "Falda", "Falda roja", 3, "dama"]], ctx);
     expect(r.rows[0]).toMatchObject({ title: "Falda roja", category: "Falda", gender: "mujer", priceCents: 10000 });
-    expect(r.ignoredColumns).toEqual(["Cantidad"]);
+    expect(r.ignoredColumns).toEqual(["Talla de zapato"]);
+  });
+
+  it("lee la cantidad de piezas iguales y rechaza las que no son enteras", () => {
+    const r = parseItemsSheet(
+      [
+        [...HEAD, "Cantidad"],
+        ["Orejeras", "Accesorio", "Niña", 120, "", "", "", "", "", "", 10],
+        ["Gorro", "Accesorio", "Niña", 90, "", "", "", "", "", "", ""],
+        ["Bufanda", "Accesorio", "Niña", 90, "", "", "", "", "", "", "2.5"],
+        ["Guantes", "Accesorio", "Niña", 90, "", "", "", "", "", "", 0],
+      ],
+      ctx,
+    );
+    expect(r.rows.map((x) => [x.title, x.quantity])).toEqual([["Orejeras", 10], ["Gorro", 1]]);
+    expect(r.issues.map((i) => i.line)).toEqual([4, 5]);
   });
 
   it("lee la plantilla en inglés con valores en inglés y los guarda como en la base", () => {

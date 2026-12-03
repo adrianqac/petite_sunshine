@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { items, purchases, reservations, suppliers } from "@/db/schema";
 import { getCurrentSupplier } from "@/lib/auth";
 import { createItem } from "@/lib/items";
+import { MAX_QUANTITY } from "@/lib/import-items";
 import { parsePriceToCents } from "@/lib/money";
 import { PhotoError, savePhoto } from "@/lib/uploads";
 import { getMessages } from "@/lib/i18n/server";
@@ -45,7 +46,21 @@ async function readPurchaseId(
   return { purchaseId: id };
 }
 
-export type NewItemState = { error?: string; createdCode?: string };
+/** Tope de piezas iguales bajo un código, igual que en la carga desde Excel. */
+const MAX_PIECES = MAX_QUANTITY;
+
+/**
+ * Lee el campo "stock" (piezas) del formulario: entero de `min` a MAX_PIECES.
+ * Vacío = 1. Devuelve null si no es válido.
+ */
+function readPieces(formData: FormData, min: number): number | null {
+  const raw = String(formData.get("stock") ?? "").trim();
+  if (!raw) return 1;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= min && n <= MAX_PIECES ? n : null;
+}
+
+export type NewItemState = { error?: string; createdCode?: string; createdQuantity?: number };
 
 export async function createItemAction(
   _prev: NewItemState,
@@ -75,6 +90,9 @@ export async function createItemAction(
   const rawCost = String(formData.get("cost") ?? "").trim();
   const costCents = rawCost ? parsePriceToCents(rawCost) : null;
   if (rawCost && costCents === null) return { error: e.cost };
+
+  const quantity = readPieces(formData, 1);
+  if (quantity === null) return { error: e.quantity(MAX_PIECES) };
 
   // La prenda es de un consignante activo o, como stock propio, de un
   // administrador. Nunca de un empleado: él solo atiende.
@@ -117,6 +135,7 @@ export async function createItemAction(
     color: parsed.data.color,
     notes: parsed.data.notes,
     listPriceCents,
+    quantity,
     costCents,
     purchaseId: linked.purchaseId,
     photoPaths,
@@ -124,7 +143,7 @@ export async function createItemAction(
 
   revalidatePath("/inventario");
   revalidatePath("/");
-  return { createdCode: item.code };
+  return { createdCode: item.code, createdQuantity: item.quantity };
 }
 
 /** Cancela un apartado: cualquiera puede hacerlo, es deshacer la misma acción de apartar. */
@@ -157,7 +176,8 @@ export async function reserveItemAction(formData: FormData) {
   if (!customerName) return;
 
   const [item] = await db.select().from(items).where(eq(items.id, itemId));
-  if (!item || item.status !== "available") return;
+  // Solo prendas de una pieza: apartar una de 10 orejeras iguales sacaría las 10 del piso.
+  if (!item || item.status !== "available" || item.stock !== 1) return;
   // Cualquiera puede apartar, igual que cualquiera puede vender: es parte de
   // atender el piso, no de administrar el inventario.
 
@@ -222,23 +242,53 @@ export async function updateItemAction(
   const linked = await readPurchaseId(formData, item.supplierId, e);
   if (linked.error) return { error: linked.error };
 
-  await db
-    .update(items)
-    .set({
-      title: parsed.data.title,
-      category: parsed.data.category,
-      gender: parsed.data.gender,
-      condition: parsed.data.condition as (typeof items.$inferInsert)["condition"],
-      size: parsed.data.size ?? null,
-      brand: parsed.data.brand ?? null,
-      color: parsed.data.color ?? null,
-      notes: parsed.data.notes ?? null,
-      listPriceCents,
-      costCents,
-      purchaseId: linked.purchaseId,
-      updatedAt: new Date(),
-    })
-    .where(eq(items.id, itemId));
+  // Existencias: lo que se edita es cuántas quedan en piso. Si llegaron más,
+  // `quantity` (las que entraron en total) sube lo mismo; si se corrige hacia
+  // abajo, baja. Una prenda en piso no puede quedar en 0: para eso se vende.
+  // Una agotada que vuelve a tener piezas regresa a disponible.
+  // Se aplica como diferencia contra lo que se veía al abrir el formulario
+  // (`stockWas`): si mientras tanto se vendió una pieza, no se "revive".
+  const typed = formData.has("stock") ? readPieces(formData, 0) : item.stock;
+  if (typed === null) return { error: e.quantity(MAX_PIECES) };
+  const stockWas = Number(formData.get("stockWas") ?? item.stock);
+  const delta = typed - (Number.isInteger(stockWas) ? stockWas : item.stock);
+
+  const result = await db.transaction(async (tx) => {
+    // Se relee con lock: una venta simultánea pudo haber cambiado las existencias.
+    const [current] = await tx.select().from(items).where(eq(items.id, itemId)).for("update");
+    if (!current) return e.itemGone;
+    const pieces = current.stock + delta;
+    if (pieces < 0) return e.stockZero;
+    const onFloor = current.status === "available" || current.status === "reserved";
+    if (onFloor && pieces === 0) return e.stockZero;
+    if (current.status === "reserved" && pieces > 1) return e.reservedStock;
+    const quantity = current.quantity + (pieces - current.stock);
+    if (quantity > MAX_PIECES) return e.quantity(MAX_PIECES);
+    const restock = current.status === "sold" && pieces > 0;
+
+    await tx
+      .update(items)
+      .set({
+        title: parsed.data.title,
+        category: parsed.data.category,
+        gender: parsed.data.gender,
+        condition: parsed.data.condition as (typeof items.$inferInsert)["condition"],
+        size: parsed.data.size ?? null,
+        brand: parsed.data.brand ?? null,
+        color: parsed.data.color ?? null,
+        notes: parsed.data.notes ?? null,
+        listPriceCents,
+        costCents,
+        purchaseId: linked.purchaseId,
+        stock: pieces,
+        quantity,
+        ...(restock ? { status: "available" as const, soldAt: null } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(items.id, itemId));
+    return null;
+  });
+  if (result) return { error: result };
 
   revalidatePath(`/prenda/${item.code}`);
   revalidatePath("/inventario");

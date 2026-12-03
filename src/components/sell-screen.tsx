@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { Plus, Trash2, Check, Printer } from "lucide-react";
+import { Plus, Minus, Trash2, Check, Printer } from "lucide-react";
 import {
   checkoutAction,
   lookupItemAction,
@@ -36,6 +36,17 @@ export function SellScreen({ initialCode }: { initialCode?: string }) {
   const [state, action, submitting] = useActionState<CheckoutState, FormData>(checkoutAction, {});
   const t = useMessages();
   const m = t.sell;
+  // El ticket vigente para quien agrega: la búsqueda es asíncrona y el cierre de
+  // `add` podría tener una versión vieja si se escanea muy rápido.
+  const linesRef = useRef(lines);
+  useEffect(() => {
+    linesRef.current = lines;
+  }, [lines]);
+
+  const setQuantity = (itemId: number, quantity: number) =>
+    setLines((prev) =>
+      prev.map((l) => (l.itemId === itemId ? { ...l, quantity: Math.min(Math.max(1, quantity), l.stock) } : l)),
+    );
 
   function add(rawCode: string) {
     const code = rawCode.trim();
@@ -47,9 +58,18 @@ export function SellScreen({ initialCode }: { initialCode?: string }) {
         setLookupError(result.error);
         return;
       }
-      setLines((prev) =>
-        prev.some((l) => l.itemId === result.line.itemId) ? prev : [...prev, result.line],
-      );
+      // Volver a escanear una prenda que ya está en el ticket es llevarse otra pieza.
+      const found = result.line;
+      const existing = linesRef.current.find((l) => l.itemId === found.itemId);
+      if (existing && existing.quantity >= found.stock) {
+        setLookupError(found.stock === 1 ? m.lookup.alreadyInTicket(found.code) : m.lookup.noMore(found.code, found.stock));
+      } else {
+        setLines((prev) =>
+          prev.some((l) => l.itemId === found.itemId)
+            ? prev.map((l) => (l.itemId === found.itemId ? { ...l, stock: found.stock, quantity: l.quantity + 1 } : l))
+            : [...prev, found],
+        );
+      }
       if (codeRef.current) {
         codeRef.current.value = "";
         codeRef.current.focus();
@@ -66,7 +86,7 @@ export function SellScreen({ initialCode }: { initialCode?: string }) {
     }
   }, [initialCode]);
 
-  const subtotal = lines.reduce((a, l) => a + l.priceCents, 0);
+  const subtotal = lines.reduce((a, l) => a + l.priceCents * l.quantity, 0);
   const discountCents = Math.min(parsePriceToCents(discount) ?? 0, subtotal);
   const taxCents = salesTax(subtotal - discountCents);
   const total = subtotal - discountCents + taxCents;
@@ -85,6 +105,7 @@ export function SellScreen({ initialCode }: { initialCode?: string }) {
             {state.receipt.lines.map((l) => (
               <li key={l.code} className="flex justify-between gap-2">
                 <span className="truncate">
+                  {l.quantity > 1 ? `${l.quantity} × ` : ""}
                   {l.code} · {l.supplierName}
                 </span>
                 <span>{formatMoney(l.totalCents)}</span>
@@ -149,7 +170,40 @@ export function SellScreen({ initialCode }: { initialCode?: string }) {
                   <Code value={line.code} />
                   <span className="truncate text-sm font-medium">{line.title}</span>
                 </div>
-                <p className="mt-0.5 text-xs text-muted">{line.supplierName}</p>
+                <p className="mt-0.5 text-xs text-muted">
+                  {line.supplierName}
+                  {line.stock > 1 ? ` · ${m.inStock(line.stock)}` : ""}
+                </p>
+                {line.stock > 1 ? (
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <button
+                      type="button"
+                      aria-label={m.oneLess(line.code)}
+                      disabled={line.quantity <= 1}
+                      onClick={() => setQuantity(line.itemId, line.quantity - 1)}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-border disabled:opacity-40"
+                    >
+                      <Minus size={14} aria-hidden />
+                    </button>
+                    <span className="min-w-6 text-center text-sm font-semibold num" aria-live="polite">
+                      {line.quantity}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={m.oneMore(line.code)}
+                      disabled={line.quantity >= line.stock}
+                      onClick={() => setQuantity(line.itemId, line.quantity + 1)}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-border disabled:opacity-40"
+                    >
+                      <Plus size={14} aria-hidden />
+                    </button>
+                    {line.quantity > 1 ? (
+                      <span className="text-xs text-muted">
+                        {m.each} <Money cents={line.priceCents * line.quantity} />
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
               <input
                 inputMode="decimal"
@@ -187,7 +241,7 @@ export function SellScreen({ initialCode }: { initialCode?: string }) {
           type="hidden"
           name="payload"
           value={JSON.stringify({
-            lines: lines.map((l) => ({ itemId: l.itemId, priceCents: l.priceCents })),
+            lines: lines.map((l) => ({ itemId: l.itemId, priceCents: l.priceCents, quantity: l.quantity })),
             discountCents,
             channel,
             paymentMethod: payment,
@@ -246,7 +300,7 @@ export function SellScreen({ initialCode }: { initialCode?: string }) {
               placeholder="$0"
               className={inputClass}
             />
-            {discountCents > 0 && lines.length > 1 ? (
+            {discountCents > 0 && lines.reduce((a, l) => a + l.quantity, 0) > 1 ? (
               <p className="mt-1 text-xs text-muted">
                 {m.discountHint}
               </p>

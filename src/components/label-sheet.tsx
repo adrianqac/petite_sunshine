@@ -16,17 +16,22 @@ export type SheetLabel = {
   gender: string;
   size: string | null;
   listPriceCents: number;
+  /** Piezas iguales en piso: por defecto se imprime una etiqueta por cada una. */
+  stock: number;
   svg: string;
 };
 
 /**
  * Hoja de etiquetas con selección: se marcan las prendas y se imprimen solo
  * esas. En papel no sale la cuadrícula de la pantalla sino una `ThermalLabel`
- * por página, del tamaño del rollo de la impresora térmica.
+ * por página, del tamaño del rollo de la impresora térmica. Una prenda con
+ * varias piezas iguales sale repetida, una copia por pieza (se puede ajustar).
  */
 export function LabelSheet({ labels, initialSelected = [] }: { labels: SheetLabel[]; initialSelected?: number[] }) {
   const [selected, setSelected] = useState(() => new Set(initialSelected));
   const [printAll, setPrintAll] = useState(false);
+  const [copies, setCopies] = useState<Record<number, number>>({});
+  const copiesOf = (l: SheetLabel) => copies[l.id] ?? Math.max(1, l.stock);
   const t = useMessages();
   const m = t.labels.sheet;
 
@@ -46,7 +51,10 @@ export function LabelSheet({ labels, initialSelected = [] }: { labels: SheetLabe
 
   const count = selected.size;
   // Sin nada marcado (p. ej. Ctrl+P directo) salen todas, nunca una hoja en blanco.
-  const toPrint = printAll || count === 0 ? labels : labels.filter((l) => selected.has(l.id));
+  const toPrint = (printAll || count === 0 ? labels : labels.filter((l) => selected.has(l.id))).flatMap((l) =>
+    Array.from({ length: copiesOf(l) }, (_, copy) => ({ ...l, copy })),
+  );
+  const selectedSheets = labels.filter((l) => selected.has(l.id)).reduce((a, l) => a + copiesOf(l), 0);
 
   return (
     <>
@@ -71,6 +79,7 @@ export function LabelSheet({ labels, initialSelected = [] }: { labels: SheetLabe
           className={`${primaryButton} px-3 py-1.5 text-xs disabled:opacity-50`}
         >
           <Printer size={14} aria-hidden /> {m.printSelected(count)}
+          {selectedSheets > count ? ` · ${m.labelCount(selectedSheets)}` : ""}
         </button>
       </div>
 
@@ -97,6 +106,29 @@ export function LabelSheet({ labels, initialSelected = [] }: { labels: SheetLabe
               )}
             >
               <ItemLabel item={item} svg={svg} />
+              {item.stock > 1 ? (
+                // Se puede bajar el número de copias, p. ej. para reponer solo las que se despegaron.
+                <label
+                  className="mt-1 flex items-center justify-center gap-1 text-[11px] text-muted"
+                  onClick={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => e.stopPropagation()}
+                >
+                  ×
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={999}
+                    aria-label={m.copiesOf(item.code)}
+                    value={copiesOf({ ...item, svg })}
+                    onChange={(e) => {
+                      const n = Math.min(999, Math.max(1, Math.trunc(Number(e.target.value)) || 1));
+                      setCopies((prev) => ({ ...prev, [item.id]: n }));
+                    }}
+                    className="w-12 rounded border border-border bg-surface px-1 py-0.5 text-center num"
+                  />
+                </label>
+              ) : null}
               <span
                 className={clsx(
                   "absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full border",
@@ -112,8 +144,8 @@ export function LabelSheet({ labels, initialSelected = [] }: { labels: SheetLabe
       </div>
 
       <div className="hidden print:block">
-        {toPrint.map(({ svg, ...item }) => (
-          <ThermalLabel key={item.id} item={item} svg={svg} />
+        {toPrint.map(({ svg, copy, ...item }) => (
+          <ThermalLabel key={`${item.id}-${copy}`} item={item} svg={svg} />
         ))}
       </div>
       <ThermalPageStyle />

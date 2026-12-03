@@ -8,7 +8,7 @@ import { z } from "zod";
 import { getCurrentSupplier } from "@/lib/auth";
 import { getItemByCode } from "@/lib/items";
 import { normalizeItemCode } from "@/lib/codes";
-import { registerSale, SaleError, formatFolio } from "@/lib/sales";
+import { registerSale, SaleError, formatFolio, groupByCode } from "@/lib/sales";
 import { getMessages } from "@/lib/i18n/server";
 
 export type CartLine = {
@@ -16,7 +16,12 @@ export type CartLine = {
   code: string;
   title: string;
   supplierName: string;
+  /** Precio de cada pieza. */
   priceCents: number;
+  /** Piezas que se llevan; escanear la misma etiqueta otra vez suma una. */
+  quantity: number;
+  /** Piezas que había en piso al agregarla: el tope de `quantity`. */
+  stock: number;
 };
 
 export type LookupResult = { ok: true; line: CartLine } | { ok: false; error: string };
@@ -34,7 +39,7 @@ export async function lookupItemAction(rawCode: string): Promise<LookupResult> {
   if (!found) return { ok: false, error: m.notFound(code) };
 
   const { item } = found;
-  if (item.status === "sold") return { ok: false, error: m.alreadySold(code) };
+  if (item.status === "sold" || item.stock === 0) return { ok: false, error: m.alreadySold(code) };
   if (item.status !== "available" && item.status !== "reserved") {
     return { ok: false, error: m.marked(code, t.catalog.status[item.status]) };
   }
@@ -47,13 +52,21 @@ export async function lookupItemAction(rawCode: string): Promise<LookupResult> {
       title: item.title,
       supplierName: found.supplierName,
       priceCents: item.listPriceCents,
+      quantity: 1,
+      stock: item.stock,
     },
   };
 }
 
 const checkoutSchema = z.object({
   lines: z
-    .array(z.object({ itemId: z.number().int().positive(), priceCents: z.number().int().min(0) }))
+    .array(
+      z.object({
+        itemId: z.number().int().positive(),
+        priceCents: z.number().int().min(0),
+        quantity: z.number().int().min(1).max(999).default(1),
+      }),
+    )
     .min(1, "noItems"),
   channel: z.enum(["presencial", "whatsapp", "instagram", "otro"]),
   paymentMethod: z.enum(["efectivo", "transferencia", "tarjeta", "otro"]),
@@ -69,7 +82,7 @@ export type CheckoutState = {
     saleId: number;
     folio: string;
     totalCents: number;
-    lines: { code: string; title: string; supplierName: string; totalCents: number }[];
+    lines: { code: string; title: string; supplierName: string; quantity: number; totalCents: number }[];
   };
 };
 
@@ -94,7 +107,7 @@ export async function checkoutAction(
 
   try {
     const result = await registerSale({
-      lines: parsed.data.lines.map((l) => ({ itemId: l.itemId, unitPriceCents: l.priceCents })),
+      lines: parsed.data.lines.map((l) => ({ itemId: l.itemId, quantity: l.quantity, unitPriceCents: l.priceCents })),
       soldBySupplierId: supplier.id,
       channel: parsed.data.channel,
       paymentMethod: parsed.data.paymentMethod,
@@ -120,16 +133,20 @@ export async function checkoutAction(
         saleId: result.sale.id,
         folio: formatFolio(result.sale.id),
         totalCents: result.sale.totalCents,
-        lines: result.lines.map((l) => ({
-          code: l.itemCode,
-          title: l.itemTitle,
-          supplierName: supplierNames.get(l.supplierId) ?? "",
-          totalCents: l.lineTotalCents,
+        // Las piezas de una misma prenda vuelven a juntarse en una sola línea.
+        lines: groupByCode(result.lines).map((g) => ({
+          code: g.itemCode,
+          title: g.itemTitle,
+          supplierName: supplierNames.get(g.supplierId) ?? "",
+          quantity: g.quantity,
+          totalCents: g.lineTotalCents,
         })),
       },
     };
   } catch (err) {
-    if (err instanceof SaleError) return { error: e[err.code](err.subject) };
+    if (err instanceof SaleError) {
+      return { error: err.code === "notEnoughStock" ? e.notEnoughStock(err.subject, err.available) : e[err.code](err.subject) };
+    }
     console.error(err);
     return { error: e.failed };
   }

@@ -74,6 +74,7 @@ export const es = {
     noPrice: "falta el precio",
     badPrice: "el precio no es un número válido",
     badCost: "el costo no es un número válido",
+    badQuantity: (v: string, max: number) => `la cantidad "${v}" tiene que ser un número entero entre 1 y ${max}`,
     badCondition: (v: string) => `el estado "${v}" no existe`,
     tooLong: (field: "size" | "brand" | "color" | "notes", max: number) =>
       `${{ size: "la talla", brand: "la marca", color: "el color", notes: "las notas" }[field]} pasa de ${max} caracteres`,
@@ -155,6 +156,7 @@ export const en: typeof es = {
     noPrice: "missing price",
     badPrice: "the price isn't a valid number",
     badCost: "the cost isn't a valid number",
+    badQuantity: (v: string, max: number) => `the quantity "${v}" must be a whole number from 1 to ${max}`,
     badCondition: (v: string) => `the condition "${v}" doesn't exist`,
     tooLong: (field: "size" | "brand" | "color" | "notes", max: number) =>
       `the ${field} is longer than ${max} characters`,

@@ -13,6 +13,7 @@ export type ItemRow = {
     brand: string | null;
     listPriceCents: number;
     status: string;
+    stock: number;
   };
   supplierName: string;
   photo: string | null;
@@ -55,6 +56,9 @@ export async function ItemList({ rows, showOwner }: { rows: ItemRow[]; showOwner
             </div>
             <div className="shrink-0 self-center text-right font-semibold">
               <Money cents={item.listPriceCents} short />
+              {item.stock > 1 ? (
+                <span className="block text-xs font-normal text-muted">{t.items.list.pieces(item.stock)}</span>
+              ) : null}
             </div>
           </Link>
         </li>

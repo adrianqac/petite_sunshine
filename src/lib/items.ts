@@ -10,6 +10,8 @@ export type NewItemInput = {
   category: string;
   gender: (typeof items.$inferInsert)["gender"];
   listPriceCents: number;
+  /** Piezas idénticas bajo el mismo código. Por defecto, 1. */
+  quantity?: number;
   size?: string | null;
   brand?: string | null;
   color?: string | null;
@@ -52,6 +54,8 @@ export async function createItem(input: NewItemInput) {
         color: input.color?.trim() || null,
         condition: input.condition ?? "muy_bueno",
         listPriceCents: input.listPriceCents,
+        quantity: input.quantity ?? 1,
+        stock: input.quantity ?? 1,
         costCents: input.costCents ?? null,
         purchaseId: input.purchaseId ?? null,
         notes: input.notes?.trim() || null,
@@ -94,6 +98,8 @@ export async function importItems(rows: ImportRow[]) {
           brand: r.brand,
           color: r.color,
           listPriceCents: r.priceCents,
+          quantity: r.quantity,
+          stock: r.quantity,
           costCents: r.costCents,
           notes: r.notes,
         })),
@@ -218,33 +224,48 @@ export async function getItemDetail(id: number) {
   return { ...row, photos, reservation: reservation ?? null };
 }
 
-/** Resumen del inventario para el tablero: cuántas prendas y cuánto valen. */
+/**
+ * Resumen del inventario para el tablero: cuántas piezas y cuánto valen. Cuenta
+ * piezas, no códigos: 10 orejeras con una etiqueta son 10 en piso. "Vendidas"
+ * incluye las piezas ya vendidas de prendas que todavía tienen existencias.
+ */
 export async function inventorySummary(supplierId: number | null) {
   const rows = await db
     .select({
       status: items.status,
-      count: sql<number>`count(*)::int`,
-      valueCents: sql<number>`coalesce(sum(${items.listPriceCents}), 0)::int`,
+      count: sql<number>`coalesce(sum(${items.stock}), 0)::int`,
+      valueCents: sql<number>`coalesce(sum(${items.listPriceCents} * ${items.stock}), 0)::int`,
+      soldCount: sql<number>`coalesce(sum(${items.quantity} - ${items.stock}), 0)::int`,
+      soldValueCents: sql<number>`coalesce(sum(${items.listPriceCents} * (${items.quantity} - ${items.stock})), 0)::int`,
     })
     .from(items)
     .where(supplierId === null ? undefined : eq(items.supplierId, supplierId))
     .groupBy(items.status);
 
   const byStatus = Object.fromEntries(rows.map((r) => [r.status, r]));
+  const onFloor = (r?: (typeof rows)[number]) => ({ count: r?.count ?? 0, valueCents: r?.valueCents ?? 0 });
   return {
-    available: byStatus.available ?? { count: 0, valueCents: 0 },
-    reserved: byStatus.reserved ?? { count: 0, valueCents: 0 },
-    sold: byStatus.sold ?? { count: 0, valueCents: 0 },
+    available: onFloor(byStatus.available),
+    reserved: onFloor(byStatus.reserved),
+    sold: {
+      count: rows.reduce((a, r) => a + r.soldCount, 0),
+      valueCents: rows.reduce((a, r) => a + r.soldValueCents, 0),
+    },
   };
 }
 
-/** Si la prenda ya se vendió, el renglón de venta con el que se liquidó. */
+/**
+ * Si la prenda ya se vendió, el renglón de venta con el que se liquidó. En una
+ * prenda con varias piezas hay un renglón por pieza: devuelve el más reciente.
+ */
 export async function getSaleForItem(itemId: number) {
   const { saleItems, sales } = await import("@/db/schema");
   const [row] = await db
     .select({ line: saleItems, sale: sales })
     .from(saleItems)
     .innerJoin(sales, eq(sales.id, saleItems.saleId))
-    .where(eq(saleItems.itemId, itemId));
+    .where(eq(saleItems.itemId, itemId))
+    .orderBy(desc(saleItems.soldAt), desc(saleItems.id))
+    .limit(1);
   return row ?? null;
 }

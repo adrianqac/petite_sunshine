@@ -21,13 +21,21 @@ export type ItemFieldDefaults = {
 
 export type PurchaseOption = { id: number; description: string; purchasedOn: string };
 
+/**
+ * Piezas idénticas bajo el mismo código. En el alta se dice cuántas entran; al
+ * editar, cuántas quedan en piso (con `stock` y `quantity` actuales).
+ */
+export type PiecesField = { mode: "new" } | { mode: "edit"; stock: number; quantity: number };
+
 /** Los campos de una prenda, compartidos por el alta y la edición. */
 export function ItemFields({
   defaults = {},
   purchases = [],
+  pieces = { mode: "new" },
 }: {
   defaults?: ItemFieldDefaults;
   purchases?: PurchaseOption[];
+  pieces?: PiecesField;
 }) {
   const locale = useLocale();
   const t = useMessages();
@@ -171,6 +179,29 @@ export function ItemFields({
           />
           <p className="mt-1 text-xs text-muted">{f.onlyYou}</p>
         </div>
+      </div>
+
+      <div>
+        <label className={labelClass} htmlFor="stock">
+          {pieces.mode === "new" ? f.pieces : f.piecesOnFloor}
+        </label>
+        <input
+          id="stock"
+          name="stock"
+          type="number"
+          inputMode="numeric"
+          min={pieces.mode === "new" ? 1 : 0}
+          max={999}
+          step={1}
+          defaultValue={pieces.mode === "new" ? 1 : pieces.stock}
+          className={`${inputClass} w-28`}
+        />
+        {pieces.mode === "edit" ? <input type="hidden" name="stockWas" value={pieces.stock} /> : null}
+        <p className="mt-1 text-xs text-muted">
+          {pieces.mode === "new"
+            ? f.piecesHint
+            : f.piecesEditHint(pieces.quantity, pieces.quantity - pieces.stock)}
+        </p>
       </div>
 
       {purchases.length > 0 ? (

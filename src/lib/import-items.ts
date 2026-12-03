@@ -11,6 +11,8 @@ type SheetMessages = Messages["importing"]["sheet"];
  */
 
 export const MAX_IMPORT_ROWS = 500;
+/** Tope de piezas iguales por fila: más que eso casi seguro es un error de captura. */
+export const MAX_QUANTITY = 999;
 
 export type Cell = string | number | boolean | Date | null | undefined;
 
@@ -22,6 +24,8 @@ export type ImportRow = {
   gender: string;
   condition: string;
   priceCents: number;
+  /** Piezas idénticas que comparten código y etiqueta. 1 si la columna no viene o está vacía. */
+  quantity: number;
   costCents: number | null;
   size: string | null;
   brand: string | null;
@@ -77,7 +81,8 @@ type Field =
   | "condition"
   | "cost"
   | "notes"
-  | "owner";
+  | "owner"
+  | "quantity";
 
 const HEADER_ALIASES: Record<string, Field> = {
   titulo: "title",
@@ -111,6 +116,9 @@ const HEADER_ALIASES: Record<string, Field> = {
   dueno: "owner",
   propietario: "owner",
   prefijo: "owner",
+  cantidad: "quantity",
+  piezas: "quantity",
+  existencias: "quantity",
   // La plantilla está en inglés.
   title: "title",
   item: "title",
@@ -132,6 +140,9 @@ const HEADER_ALIASES: Record<string, Field> = {
   consignor: "owner",
   owner: "owner",
   prefix: "owner",
+  quantity: "quantity",
+  qty: "quantity",
+  pieces: "quantity",
 };
 
 /** Con los nombres de la plantilla, que está en inglés. */
@@ -302,6 +313,14 @@ export function parseItemsSheet(data: Cell[][], ctx: ImportContext): ImportParse
       if (costCents === null) problems.push(m.badCost);
     }
 
+    let quantity = 1;
+    const rawQuantity = get(cells, "quantity");
+    if (!isBlank(rawQuantity)) {
+      const n = typeof rawQuantity === "number" ? rawQuantity : Number(text(rawQuantity));
+      if (Number.isInteger(n) && n >= 1 && n <= MAX_QUANTITY) quantity = n;
+      else problems.push(m.badQuantity(text(rawQuantity), MAX_QUANTITY));
+    }
+
     let condition = "muy_bueno";
     const rawCondition = text(get(cells, "condition"));
     if (rawCondition) {
@@ -342,6 +361,7 @@ export function parseItemsSheet(data: Cell[][], ctx: ImportContext): ImportParse
       gender: gender!,
       condition,
       priceCents: priceCents!,
+      quantity,
       costCents,
       size,
       brand,

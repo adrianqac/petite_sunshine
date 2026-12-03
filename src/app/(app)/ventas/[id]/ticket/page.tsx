@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSupplier } from "@/lib/auth";
 import { getSale } from "@/lib/settlements";
-import { formatFolio } from "@/lib/sales";
+import { formatFolio, groupByCode } from "@/lib/sales";
 import { Receipt } from "@/components/receipt";
 import { PrintButton } from "@/components/print-button";
 import { PageHeader } from "@/components/ui";
@@ -49,7 +49,13 @@ export default async function TicketPage({ params }: PageProps<"/ventas/[id]/tic
           soldBy,
           paymentLabel: customer.payment[sale.paymentMethod],
           customerName: sale.customerName,
-          lines: lines.map((l) => ({ code: l.itemCode, title: l.itemTitle, notes: l.itemNotes, priceCents: l.unitPriceCents })),
+          lines: groupByCode(lines).map((l) => ({
+            code: l.itemCode,
+            title: l.itemTitle,
+            notes: l.itemNotes,
+            quantity: l.quantity,
+            priceCents: l.unitPriceCents,
+          })),
           subtotalCents: sale.subtotalCents,
           discountCents: sale.discountCents,
           taxRateBps: sale.taxRateBps,

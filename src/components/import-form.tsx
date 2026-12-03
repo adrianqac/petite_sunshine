@@ -150,6 +150,7 @@ export function ImportForm({ owners, defaultOwnerId }: { owners: InventoryOwner[
                   <li key={r.line} className="px-4 py-2.5">
                     <div className="flex items-baseline justify-between gap-3 text-sm">
                       <span className="min-w-0 truncate font-medium">
+                        {r.quantity > 1 ? `${r.quantity} × ` : ""}
                         {r.title}
                         {warned.has(r.line) ? (
                           <span className="ml-2 rounded-full bg-warn-soft px-2 py-0.5 text-xs text-warn">{m.maybeDuplicate}</span>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allocateDiscount, formatFolio } from "../sales";
+import { allocateDiscount, formatFolio, groupByCode } from "../sales";
 import { splitCommission } from "../money";
 
 describe("allocateDiscount", () => {
@@ -58,5 +58,26 @@ describe("formatFolio", () => {
   it("numera los tickets de forma legible", () => {
     expect(formatFolio(1)).toBe("V-00001");
     expect(formatFolio(1234)).toBe("V-01234");
+  });
+});
+
+describe("groupByCode", () => {
+  it("junta las piezas de una misma prenda y suma sus importes, en el orden del ticket", () => {
+    const line = (itemCode: string, lineTotalCents: number, commissionCents: number, payoutCents: number) => ({
+      itemCode,
+      unitPriceCents: 12000,
+      lineTotalCents,
+      commissionCents,
+      payoutCents,
+    });
+    const g = groupByCode([
+      line("LU-0002", 11000, 4400, 6600),
+      line("AD-0001", 5000, 5000, 0),
+      line("LU-0002", 11001, 4400, 6601),
+    ]);
+    expect(g.map((x) => [x.itemCode, x.quantity, x.lineTotalCents, x.commissionCents, x.payoutCents])).toEqual([
+      ["LU-0002", 2, 22001, 8800, 13201],
+      ["AD-0001", 1, 5000, 5000, 0],
+    ]);
   });
 });

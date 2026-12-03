@@ -21,6 +21,7 @@ export const TEMPLATE_HEADERS = [
   "Cost",
   "Notes",
   "Consignor",
+  "Quantity",
 ] as const;
 
 /** Un .xlsx es un zip: empieza con "PK". Descarta al vuelo renombres de otros formatos. */
@@ -49,12 +50,13 @@ export async function buildTemplate(): Promise<Buffer> {
     [{ value: "Gender: Girl or Boy." }],
     [{ value: `Size: S, M, L, XL… (Spanish sizes like CH, G or EG work too). Saved as ${SIZES.slice(0, 6).join(", ")}…` }],
     [{ value: "Each row is one item; the system assigns its label code." }],
+    [{ value: "Quantity: identical pieces that share one code and label (e.g. 10 identical earmuffs). Empty = 1." }],
     [{ value: "Empty condition = Very good. Cost: only the owner sees it." }],
     [{ value: "Consignor: their prefix (LU) or their name as it appears in Team. Empty = the one you pick when uploading the file." }],
     [{ value: "Up to 500 items per file. This example isn't read, so you don't need to delete it." }],
     [{ value: "" }],
     [{ value: "Example", ...bold }],
-    ["Blue silk blouse", "Blouse", "Girl", "250", "M", "Zara", "Blue", "Like new", "80", "", "LU"].map((value) => ({ value })),
+    ["Blue silk blouse", "Blouse", "Girl", "250", "M", "Zara", "Blue", "Like new", "80", "", "LU", "1"].map((value) => ({ value })),
     [{ value: "" }],
     [{ value: "Valid categories", ...bold }, { value: "Gender", ...bold }, { value: "Valid conditions", ...bold }],
     ...Array.from({ length: Math.max(CATEGORIES.length, CONDITIONS.length) }, (_, i) => [

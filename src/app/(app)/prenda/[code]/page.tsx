@@ -37,7 +37,9 @@ export default async function PrendaPage({ params }: PageProps<"/prenda/[code]">
   const locale = await getLocale();
   const t = MESSAGES[locale];
   const d = t.items.detail;
-  const sale = item.status === "sold" ? await getSaleForItem(item.id) : null;
+  // Con varias piezas hay un renglón de venta por pieza; ahí se muestra el conteo, no el detalle de una.
+  const multi = item.quantity > 1;
+  const sale = item.status === "sold" && !multi ? await getSaleForItem(item.id) : null;
   const barcodeSvg = itemBarcodeSvg(item.code);
 
   const ficha = shareText(item, formatMoney(item.listPriceCents));
@@ -83,7 +85,16 @@ export default async function PrendaPage({ params }: PageProps<"/prenda/[code]">
         </p>
         <p className="mt-3 text-3xl font-semibold">
           <Money cents={item.listPriceCents} />
+          {multi ? <span className="ml-2 text-base font-normal text-muted">{d.each}</span> : null}
         </p>
+        {multi ? (
+          <p className="mt-1 text-sm font-medium">
+            {d.piecesOnFloor(item.stock, item.quantity)}
+            {item.quantity > item.stock ? (
+              <span className="font-normal text-muted"> · {d.piecesSold(item.quantity - item.stock)}</span>
+            ) : null}
+          </p>
+        ) : null}
         {isOwner && item.costCents ? (
           <p className="mt-1 text-sm text-muted">
             {d.costMargin(formatMoney(item.costCents), formatMoney(item.listPriceCents - item.costCents))}
@@ -121,7 +132,7 @@ export default async function PrendaPage({ params }: PageProps<"/prenda/[code]">
               {d.labelHint}
             </p>
             <Link href={`/prenda/${item.code}/etiqueta`} className={secondaryButton}>
-              <Printer size={16} aria-hidden /> {d.printLabel}
+              <Printer size={16} aria-hidden /> {item.stock > 1 ? d.printLabels(item.stock) : d.printLabel}
             </Link>
           </div>
         </Card>
@@ -196,7 +207,8 @@ export default async function PrendaPage({ params }: PageProps<"/prenda/[code]">
         </section>
       ) : null}
 
-      {item.status === "available" ? (
+      {/* Apartar es de una pieza única: con varias se sacarían todas del piso. */}
+      {item.status === "available" && item.stock === 1 ? (
         <section className="mt-5 px-4">
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{d.reserve}</h2>
           <Card>

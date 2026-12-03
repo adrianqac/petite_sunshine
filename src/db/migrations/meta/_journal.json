@@ -71,6 +71,13 @@
       "when": 1793058224857,
       "tag": "0009_impuesto",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796249978108,
+      "tag": "0010_existencias",
+      "breakpoints": true
     }
   ]
 }

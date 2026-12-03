@@ -25,6 +25,7 @@ export default async function EditarPrendaPage({ params }: PageProps<"/prenda/[c
         itemId={item.id}
         purchases={purchases}
         code={item.code}
+        pieces={{ mode: "edit", stock: item.stock, quantity: item.quantity }}
         defaults={{
           title: item.title,
           category: item.category,

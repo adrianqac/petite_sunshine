@@ -1,6 +1,14 @@
 export const es = {
   print: "Imprimir",
-  single: { title: "Imprimir etiqueta", back: "Volver a la prenda" },
+  single: {
+    title: "Imprimir etiqueta",
+    titleN: (n: number) => `Imprimir ${n} etiquetas`,
+    back: "Volver a la prenda",
+    copies: "Copias",
+    apply: "Cambiar",
+    piecesHint: (stock: number) =>
+      `Todas las piezas iguales llevan la misma etiqueta. Por defecto sale una por cada pieza en piso (${stock}).`,
+  },
   sheet: {
     title: "Etiquetas",
     justAdded: (n: number) => `${n} prenda${n === 1 ? "" : "s"} recién registrada${n === 1 ? "" : "s"}`,
@@ -16,12 +24,22 @@ export const es = {
     selected: (n: number, total: number) => `${n} de ${total} seleccionada${total === 1 ? "" : "s"}`,
     printAll: "Imprimir todas",
     printSelected: (n: number) => (n ? `Imprimir ${n} seleccionada${n === 1 ? "" : "s"}` : "Imprimir seleccionadas"),
+    labelCount: (n: number) => `${n} etiquetas`,
+    copiesOf: (code: string) => `Copias de ${code}`,
   },
 };
 
 export const en: typeof es = {
   print: "Print",
-  single: { title: "Print label", back: "Back to item" },
+  single: {
+    title: "Print label",
+    titleN: (n: number) => `Print ${n} labels`,
+    back: "Back to item",
+    copies: "Copies",
+    apply: "Update",
+    piecesHint: (stock: number) =>
+      `All identical pieces carry the same label. By default you get one for each piece on the floor (${stock}).`,
+  },
   sheet: {
     title: "Labels",
     justAdded: (n: number) => `${n} item${n === 1 ? "" : "s"} just added`,
@@ -37,5 +55,7 @@ export const en: typeof es = {
     selected: (n: number, total: number) => `${n} of ${total} selected`,
     printAll: "Print all",
     printSelected: (n: number) => (n ? `Print ${n} selected` : "Print selected"),
+    labelCount: (n: number) => `${n} labels`,
+    copiesOf: (code: string) => `Copies of ${code}`,
   },
 };

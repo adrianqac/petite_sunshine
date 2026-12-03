@@ -22,7 +22,8 @@ export type ReceiptData = {
   soldBy: string;
   paymentLabel: string;
   customerName: string | null;
-  lines: { code: string; title: string; notes: string | null; priceCents: number }[];
+  /** Una línea por prenda; `priceCents` es el precio de cada pieza. */
+  lines: { code: string; title: string; notes: string | null; quantity: number; priceCents: number }[];
   subtotalCents: number;
   discountCents: number;
   taxRateBps: number;
@@ -42,6 +43,7 @@ export type ReceiptData = {
 export function Receipt({ data }: { data: ReceiptData }) {
   const ref = useRef<HTMLDivElement>(null);
   const [heightMm, setHeightMm] = useState<number>();
+  const pieces = data.lines.reduce((a, l) => a + l.quantity, 0);
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -79,8 +81,13 @@ export function Receipt({ data }: { data: ReceiptData }) {
               <li key={l.code}>
                 <p className="flex justify-between gap-[2mm]">
                   <span className="min-w-0">{l.title}</span>
-                  <span className="num shrink-0">{formatMoney(l.priceCents)}</span>
+                  <span className="num shrink-0">{formatMoney(l.priceCents * l.quantity)}</span>
                 </p>
+                {l.quantity > 1 ? (
+                  <p className="num text-[8pt]">
+                    {l.quantity} × {formatMoney(l.priceCents)}
+                  </p>
+                ) : null}
                 {l.notes ? <p className="text-[8pt]">{l.notes}</p> : null}
                 <p className="code text-[8pt]">{l.code}</p>
               </li>
@@ -90,7 +97,7 @@ export function Receipt({ data }: { data: ReceiptData }) {
           <div className="my-[2mm] border-t border-dashed border-black" />
           <p className="flex justify-between">
             <span>
-              {data.lines.length} item{data.lines.length === 1 ? "" : "s"}
+              {pieces} item{pieces === 1 ? "" : "s"}
             </span>
             <span className="num">{formatMoney(data.subtotalCents)}</span>
           </p>

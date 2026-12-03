@@ -47,12 +47,19 @@ export function NewItemForm({
             {c.writeCode}{" "}
             <Code value={state.createdCode} size="lg" />
           </p>
-          <Link
-            href={`/prenda/${state.createdCode}`}
-            className="mt-2 inline-block text-sm font-medium underline"
-          >
-            {c.viewItem}
-          </Link>
+          {state.createdQuantity && state.createdQuantity > 1 ? (
+            <p className="mt-1 text-sm">{c.samePieces(state.createdQuantity)}</p>
+          ) : null}
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            <Link href={`/prenda/${state.createdCode}`} className="text-sm font-medium underline">
+              {c.viewItem}
+            </Link>
+            {state.createdQuantity && state.createdQuantity > 1 ? (
+              <Link href={`/prenda/${state.createdCode}/etiqueta`} className="text-sm font-medium underline">
+                {c.printLabels(state.createdQuantity)}
+              </Link>
+            ) : null}
+          </div>
         </div>
       ) : null}
 

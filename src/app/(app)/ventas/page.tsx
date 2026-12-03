@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Printer } from "lucide-react";
 import { requireSupplier } from "@/lib/auth";
 import { listSales } from "@/lib/settlements";
-import { formatFolio } from "@/lib/sales";
+import { formatFolio, groupByCode } from "@/lib/sales";
 import { formatDateTime } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { Card, Code, EmptyState, Money, PageHeader } from "@/components/ui";
@@ -47,16 +47,19 @@ export default async function VentasPage() {
                 </span>
               </div>
               <ul className="divide-y divide-border">
-                {lines.map(({ line, supplierName }) => (
+                {groupByCode(lines.map(({ line, supplierName }) => ({ ...line, supplierName }))).map((line) => (
                   <li key={line.id} className="flex items-center justify-between gap-3 px-4 py-2">
                     <span className="flex min-w-0 items-center gap-2">
                       <Code value={line.itemCode} />
-                      <span className="truncate text-sm">{line.itemTitle}</span>
+                      <span className="truncate text-sm">
+                        {line.quantity > 1 ? `${line.quantity} × ` : ""}
+                        {line.itemTitle}
+                      </span>
                     </span>
                     <span className="shrink-0 text-right text-sm">
                       <Money cents={line.lineTotalCents} />
                       <span className="block text-xs text-muted">
-                        {supplierName}
+                        {line.supplierName}
                         {isOwner && line.payoutCents > 0 ? ` · ${t.common.storeShare(formatMoney(line.commissionCents))}` : ""}
                       </span>
                     </span>

@@ -10,6 +10,8 @@ export type SaleErrorCode =
   | "missing"
   | "alreadySold"
   | "unavailable"
+  | "quantity"
+  | "notEnoughStock"
   | "negative"
   | "lineDiscount"
   | "ticketDiscount";
@@ -22,6 +24,8 @@ export class SaleError extends Error {
   constructor(
     readonly code: SaleErrorCode,
     readonly subject = "",
+    /** Solo en notEnoughStock: cuántas piezas quedan. */
+    readonly available = 0,
   ) {
     super(subject ? `${code}: ${subject}` : code);
     this.name = "SaleError";
@@ -30,6 +34,30 @@ export class SaleError extends Error {
 
 export function formatFolio(saleId: number): string {
   return `V-${String(saleId).padStart(5, "0")}`;
+}
+
+/**
+ * Junta los renglones de una venta que son piezas de la misma prenda, para
+ * mostrarlos como "3 × Orejeras" en vez de tres líneas iguales. Conserva el
+ * orden del ticket y suma los importes (total, parte de la tienda y del dueño);
+ * el precio unitario es el del primer renglón.
+ */
+export function groupByCode<
+  L extends { itemCode: string; lineTotalCents: number; commissionCents?: number; payoutCents?: number },
+>(lines: L[]): (L & { quantity: number })[] {
+  const groups = new Map<string, L & { quantity: number }>();
+  for (const l of lines) {
+    const g = groups.get(l.itemCode);
+    if (g) {
+      g.quantity += 1;
+      g.lineTotalCents += l.lineTotalCents;
+      if (g.commissionCents !== undefined) g.commissionCents += l.commissionCents ?? 0;
+      if (g.payoutCents !== undefined) g.payoutCents += l.payoutCents ?? 0;
+    } else {
+      groups.set(l.itemCode, { ...l, quantity: 1 });
+    }
+  }
+  return [...groups.values()];
 }
 
 /**
@@ -63,8 +91,11 @@ export function allocateDiscount(lineBases: number[], discount: number): number[
 
 export type SaleLineInput = {
   itemId: number;
-  /** Si se omite, se cobra el precio de lista de la prenda. */
+  /** Piezas de esta prenda que se llevan (solo > 1 en prendas con varias piezas). Por defecto, 1. */
+  quantity?: number;
+  /** Precio de cada pieza. Si se omite, se cobra el precio de lista de la prenda. */
   unitPriceCents?: number;
+  /** Descuento de cada pieza. */
   lineDiscountCents?: number;
 };
 
@@ -82,8 +113,11 @@ export type RegisterSaleInput = {
 
 /**
  * Registra una venta completa en una sola transacción: bloquea las prendas,
- * congela el % de la tienda vigente para cada dueño, marca el inventario y cierra
- * los apartados. O queda todo, o no queda nada.
+ * congela el % de la tienda vigente para cada dueño, descuenta las existencias y
+ * cierra los apartados. O queda todo, o no queda nada.
+ *
+ * Cada pieza vendida es su propio renglón: así cortes, reportes y descuentos
+ * repartidos funcionan igual con una prenda única que con 10 orejeras iguales.
  */
 export async function registerSale(input: RegisterSaleInput) {
   if (input.lines.length === 0) throw new SaleError("empty");
@@ -99,13 +133,16 @@ export async function registerSale(input: RegisterSaleInput) {
     const rows = await tx.select().from(items).where(inArray(items.id, ids)).for("update");
     const byId = new Map(rows.map((r) => [r.id, r]));
 
-    for (const id of ids) {
-      const item = byId.get(id);
-      if (!item) throw new SaleError("missing", String(id));
-      if (item.status === "sold") throw new SaleError("alreadySold", item.code);
+    for (const line of input.lines) {
+      const item = byId.get(line.itemId);
+      if (!item) throw new SaleError("missing", String(line.itemId));
+      if (item.status === "sold" || item.stock === 0) throw new SaleError("alreadySold", item.code);
       if (item.status !== "available" && item.status !== "reserved") {
         throw new SaleError("unavailable", item.code);
       }
+      const qty = line.quantity ?? 1;
+      if (!Number.isInteger(qty) || qty < 1) throw new SaleError("quantity", item.code);
+      if (qty > item.stock) throw new SaleError("notEnoughStock", item.code, item.stock);
     }
 
     const supplierIds = [...new Set(rows.map((r) => r.supplierId))];
@@ -116,7 +153,8 @@ export async function registerSale(input: RegisterSaleInput) {
     const supplierById = new Map(supplierRows.map((s) => [s.id, s]));
     const settings = await getBusinessSettings(tx);
 
-    const priced = input.lines.map((line) => {
+    // Una entrada por pieza: "3 orejeras" se vuelven tres renglones iguales.
+    const priced = input.lines.flatMap((line) => {
       const item = byId.get(line.itemId)!;
       const unitPrice = line.unitPriceCents ?? item.listPriceCents;
       const lineDiscount = line.lineDiscountCents ?? 0;
@@ -124,7 +162,8 @@ export async function registerSale(input: RegisterSaleInput) {
       if (lineDiscount > unitPrice) {
         throw new SaleError("lineDiscount", item.code);
       }
-      return { item, unitPrice, lineDiscount, base: unitPrice - lineDiscount };
+      const unit = { item, unitPrice, lineDiscount, base: unitPrice - lineDiscount };
+      return Array.from({ length: line.quantity ?? 1 }, () => unit);
     });
 
     const saleDiscount = input.saleDiscountCents ?? 0;
@@ -185,10 +224,20 @@ export async function registerSale(input: RegisterSaleInput) {
 
     const insertedLines = await tx.insert(saleItems).values(lineValues).returning();
 
-    await tx
-      .update(items)
-      .set({ status: "sold", soldAt, updatedAt: new Date() })
-      .where(inArray(items.id, ids));
+    // Se agota → vendida. Si quedan piezas sigue en piso, disponible aunque
+    // estuviera apartada: el apartado se cierra abajo porque ya se lo llevó.
+    for (const line of input.lines) {
+      const item = byId.get(line.itemId)!;
+      const stock = item.stock - (line.quantity ?? 1);
+      await tx
+        .update(items)
+        .set(
+          stock === 0
+            ? { stock, status: "sold", soldAt, updatedAt: new Date() }
+            : { stock, status: "available", updatedAt: new Date() },
+        )
+        .where(eq(items.id, item.id));
+    }
 
     await tx
       .update(reservations)
