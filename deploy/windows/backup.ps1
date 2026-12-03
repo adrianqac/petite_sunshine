@@ -1,4 +1,4 @@
-<#
+﻿<#
   Respaldo de la base con pg_dump (formato custom). Guarda los últimos 30.
   Lo corre la tarea "PetiteSunshine-Respaldo" cada noche; también se puede correr a mano.
 

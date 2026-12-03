@@ -1,0 +1,6 @@
+# Scripts del servidor Windows: se usan directo desde el clon (update-from-git.ps1).
+# cmd.exe y PowerShell 5.1 necesitan CRLF; los .ps1 además llevan BOM en el
+# archivo mismo, porque sin él PowerShell 5.1 los lee como ANSI y rompe los acentos.
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.sh  text eol=lf

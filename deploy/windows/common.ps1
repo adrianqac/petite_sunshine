@@ -1,4 +1,4 @@
-# Funciones compartidas por install.ps1, update.ps1 y backup.ps1.
+﻿# Funciones compartidas por install.ps1, update.ps1 y backup.ps1.
 
 $ErrorActionPreference = 'Stop'
 $TaskName = 'PetiteSunshine'

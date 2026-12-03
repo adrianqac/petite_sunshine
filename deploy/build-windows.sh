@@ -54,23 +54,19 @@ if [ -d "$APP/node_modules/sharp" ]; then
 fi
 
 echo "==> Empaquetando scripts de base de datos"
-BANNER='import { createRequire as __cr } from "node:module"; const require = __cr(import.meta.url);'
-for script in migrate seed add-supplier; do
-  npx --no-install esbuild "scripts/$script.ts" \
-    --bundle --platform=node --target=node20 --format=esm \
-    --banner:js="$BANNER" --external:pg-native \
-    --outfile="$TOOLS/$script.mjs" --log-level=warning
-done
-cp -a src/db/migrations "$TOOLS/migrations"
+node deploy/bundle-tools.mjs "$TOOLS"
 
 cp deploy/windows/*.ps1 deploy/windows/*.cmd deploy/windows/LEEME.md "$OUT/"
 # Windows PowerShell 5.1 lee como ANSI los .ps1 sin BOM (y rompe los acentos);
-# cmd.exe necesita CRLF.
+# cmd.exe necesita CRLF. En el repo los .ps1 ya llevan BOM (los usa también
+# update-from-git.ps1 directo del clon); aquí solo se asegura, sin duplicarlo.
 for f in "$OUT"/*.ps1 "$OUT"/*.cmd; do
   sed -i 's/\r$//; s/$/\r/' "$f"
 done
 for f in "$OUT"/*.ps1; do
-  printf '\xEF\xBB\xBF' | cat - "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+  if [ "$(head -c3 "$f" | od -An -tx1 | tr -d ' ')" != "efbbbf" ]; then
+    printf '\xEF\xBB\xBF' | cat - "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+  fi
 done
 
 echo "==> Comprimiendo"

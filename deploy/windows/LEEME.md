@@ -113,6 +113,57 @@ powershell -ExecutionPolicy Bypass -File .\update.ps1
 El script respalda la base y detiene la app. Después cambia `app\`, aplica las
 migraciones nuevas y vuelve a arrancar. La versión anterior queda en `app.prev\`.
 
+## Actualizar con git (sin zip)
+
+El servidor baja el código del repositorio y lo compila él mismo. La
+instalación de `C:\PetiteSunshine` no cambia: `.env`, fotos y respaldos se quedan donde están.
+
+### Preparación (una sola vez)
+
+1. **Git for Windows** (x64) desde https://git-scm.com/download/win. Usa las
+   opciones por defecto y abre una **nueva** ventana de PowerShell; `git --version`
+   debe responder.
+2. **Acceso de solo lectura al repositorio**, que es privado. Lo más seguro es
+   una *deploy key*: una llave que solo puede leer este repositorio.
+
+   ```powershell
+   ssh-keygen -t ed25519 -C "servidor-petite" -f $HOME\.ssh\id_ed25519 -N '""'
+   Get-Content $HOME\.ssh\id_ed25519.pub
+   ```
+
+   Copia lo que imprime y pégalo en GitHub, en el repositorio: **Settings →
+   Deploy keys → Add deploy key**. Deja **sin** marcar *Allow write access*.
+3. **Clonar** en una ruta corta y **aparte** de la instalación:
+
+   ```powershell
+   mkdir C:\src; cd C:\src
+   git clone git@github.com:adrianqac/petite_sunshine.git
+   ```
+
+   La primera vez pregunta si confías en `github.com`: responde `yes`.
+
+### Cada actualización
+
+En PowerShell **como Administrador**:
+
+```powershell
+cd C:\src\petite_sunshine
+powershell -ExecutionPolicy Bypass -File .\deploy\windows\update-from-git.ps1
+```
+
+El script hace lo siguiente:
+
+1. `git pull`. Si alguien editó archivos dentro del clon, se detiene sin tocar nada.
+2. Instala dependencias, corre las pruebas y hace el build.
+3. Arma el paquete en `C:\deploy\petite-sunshine-windows`, igual que el zip.
+4. Corre `update.ps1`: respaldo, reemplazo, migraciones y arranque.
+
+Tarda unos minutos, casi todo en el build. La app sigue atendiendo mientras
+compila y solo se detiene durante el reemplazo.
+
+**Nunca edites archivos dentro de `C:\src\petite_sunshine`.** Los cambios se
+hacen en tu computadora, se suben con `git push` y en el servidor solo se baja.
+
 ## Operación diaria
 
 | Para… | Comando (PowerShell como Administrador) |

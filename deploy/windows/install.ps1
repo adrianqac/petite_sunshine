@@ -1,4 +1,4 @@
-<#
+﻿<#
   Primera instalación de Petite Sunshine en Windows Server.
 
   Requisitos previos (ver LEEME.md):

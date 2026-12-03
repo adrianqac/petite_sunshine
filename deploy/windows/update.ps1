@@ -1,4 +1,4 @@
-<#
+﻿<#
   Actualiza una instalación existente con un paquete nuevo.
   Conserva .env, fotos (data\uploads), logs y respaldos.
 

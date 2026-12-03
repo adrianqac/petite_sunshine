@@ -1,4 +1,4 @@
-<#
+﻿<#
   Carga un respaldo (.dump de pg_dump) en la base de Petite Sunshine,
   REEMPLAZANDO lo que haya. Antes saca un respaldo de lo actual.
 
