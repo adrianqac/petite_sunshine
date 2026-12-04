@@ -33,7 +33,7 @@ export const es = {
     noPurchase: "Ninguna",
     purchaseHint: "Si la ligas, el costo ya cuenta dentro de la compra y no se suma dos veces.",
     notes: "Notas",
-    notesPlaceholder: "Pequeña mancha en el puño derecho",
+    notesPlaceholder: "Small stain on the right cuff",
     pieces: "Piezas iguales",
     piecesHint:
       "Normalmente 1. Si tienes varias idénticas (p. ej. 10 orejeras iguales), comparten código y se imprime la misma etiqueta para cada una.",

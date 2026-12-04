@@ -16,6 +16,7 @@ export type SheetLabel = {
   gender: string;
   size: string | null;
   listPriceCents: number;
+  notes: string | null;
   /** Piezas iguales en piso: por defecto se imprime una etiqueta por cada una. */
   stock: number;
   svg: string;

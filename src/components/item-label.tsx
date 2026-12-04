@@ -10,6 +10,8 @@ type LabelItem = {
   gender: string;
   size: string | null;
   listPriceCents: number;
+  /** Notas de la prenda: salen en una línea, cortadas con «…» si no caben. */
+  notes?: string | null;
 };
 
 /**
@@ -40,6 +42,11 @@ export function ItemLabel({ item, svg, size = "sm" }: { item: LabelItem; svg: st
         {customer.gender[item.gender]} · {item.title}
         {item.size ? ` · ${customer.size[item.size] ?? item.size}` : ""}
       </span>
+      {item.notes?.trim() ? (
+        <span className={clsx("w-full truncate italic leading-tight text-muted", lg ? "text-xs" : "text-[10px]")}>
+          {item.notes.trim()}
+        </span>
+      ) : null}
     </div>
   );
 }

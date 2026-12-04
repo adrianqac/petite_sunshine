@@ -9,6 +9,8 @@ type LabelItem = {
   gender: string;
   size: string | null;
   listPriceCents: number;
+  /** Notas de la prenda: salen en una línea, cortadas con «…» si no caben. */
+  notes?: string | null;
 };
 
 /**
@@ -36,6 +38,7 @@ export function ThermalLabel({ item, svg }: { item: LabelItem; svg: string }) {
         </span>
       </div>
       <span className="truncate text-[6.5pt]">{item.title}</span>
+      {item.notes?.trim() ? <span className="truncate text-[6pt] italic">{item.notes.trim()}</span> : null}
       {/* Centrado y con aire a los lados: el lector necesita un margen en blanco
           de unos 2.5 mm antes y después de las barras. */}
       <div
