@@ -9,6 +9,7 @@ import { IdleLogout } from "@/components/idle-logout";
 import { IDLE_TIMEOUT_SECONDS } from "@/lib/session-token";
 import { LanguageToggle } from "@/components/language-toggle";
 import { getMessages } from "@/lib/i18n/server";
+import { APP_VERSION } from "@/lib/version";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const supplier = await getCurrentSupplier();
@@ -28,7 +29,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               height={48}
               className="rounded-full bg-surface-2"
             />
-            <span className="text-lg font-semibold tracking-tight">Petite Sunshine</span>
+            {/* La versión siempre a la vista: así se sabe qué versión corre en el servidor. */}
+            <span className="flex items-baseline gap-1.5">
+              <span className="text-lg font-semibold tracking-tight">Petite Sunshine</span>
+              <span className="num text-xs text-muted">v{APP_VERSION}</span>
+            </span>
             {/* Quién tiene la sesión abierta, siempre a la vista: en la tienda la misma
                 tableta la pueden usar varias personas. Lleva al perfil, donde se cierra sesión. */}
             <Link

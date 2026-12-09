@@ -68,7 +68,8 @@ try {
         if ($dirty) { throw "El clon tiene cambios locales; revísalos con 'git status' antes de actualizar:`n$dirty" }
         Invoke-Checked 'git pull' { git pull --ff-only }
     }
-    Write-Host "Versión a instalar: $(git log -1 --format='%h %s (%ci)')"
+    $version = (Get-Content "$Repo\package.json" -Raw -Encoding UTF8 | ConvertFrom-Json).version
+    Write-Host "Versión a instalar: v$version · $(git log -1 --format='%h %s (%ci)')"
 
     # Lo mismo que build-windows.sh: nada de orígenes de desarrollo en producción.
     $env:DEV_ORIGINS = ''
