@@ -38,7 +38,9 @@ if not exist "%REPO%\deploy\windows\update-from-git.ps1" (
 )
 
 cd /d "%REPO%"
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\deploy\windows\update-from-git.ps1"
+rem Todo lo que sale en pantalla queda tambien en logs\actualizar.log, por si la
+rem ventana se cierra antes de poder leerla.
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Transcript -Path 'C:\PetiteSunshine\logs\actualizar.log' -Append | Out-Null; $ok = $true; try { & '.\deploy\windows\update-from-git.ps1' } catch { Write-Host $_ -ForegroundColor Red; $ok = $false } finally { Stop-Transcript | Out-Null }; if (-not $ok) { exit 1 }"
 if errorlevel 1 (
     echo.
     echo *** La actualizacion FALLO. Lee el mensaje de arriba antes de cerrar. ***
