@@ -151,6 +151,12 @@ cd C:\src\petite_sunshine
 powershell -ExecutionPolicy Bypass -File .\deploy\windows\update-from-git.ps1
 ```
 
+**Con doble clic:** copia `deploy\windows\actualizar.cmd` al Escritorio del
+servidor (una sola vez) y ábrelo cuando haya que actualizar. Pide permisos de
+Administrador solo, corre el mismo script y al final espera una tecla para que
+se lea si salió bien. Úsalo desde el Escritorio, no desde el clon: el `git pull`
+podría reemplazarlo mientras corre.
+
 El script hace lo siguiente:
 
 1. `git pull`. Si alguien editó archivos dentro del clon, se detiene sin tocar nada.
