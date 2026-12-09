@@ -19,6 +19,9 @@ type LabelItem = {
  */
 export const LABEL_MM = { w: 40, h: 30 } as const;
 
+/** Logo en blanco y negro puro, sacado de `petite-sunshine-logo.png` sin «Thrift Boutique» (a 9 mm no se lee). */
+const LOGO_SRC = "/petite-sunshine-logo-bw.png";
+
 /**
  * La etiqueta tal como sale de la impresora térmica: una por página, del tamaño
  * exacto del rollo, solo negro (los grises en térmica salen punteados). Solo
@@ -30,15 +33,24 @@ export function ThermalLabel({ item, svg }: { item: LabelItem; svg: string }) {
       className="flex flex-col overflow-hidden bg-white px-[1.5mm] py-[1mm] leading-tight text-black break-after-page last:break-after-auto"
       style={{ width: `${LABEL_MM.w}mm`, height: `${LABEL_MM.h}mm` }}
     >
-      <div className="flex items-baseline justify-between gap-[1mm]">
-        <span className="num text-[13pt] font-bold">{formatMoneyShort(item.listPriceCents)}</span>
-        <span className="truncate text-[7pt] font-semibold">
-          {customer.gender[item.gender]}
-          {item.size ? ` · ${customer.size[item.size] ?? item.size}` : ""}
-        </span>
+      {/* El logo va a la izquierda del texto y no encima: así ocupa el alto que
+          ya usaban precio, título y notas, y el código de barras no se encoge.
+          Es la versión a una tinta (la térmica no imprime los colores pastel). */}
+      <div className="flex items-center gap-[1.5mm]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={LOGO_SRC} alt="" className="h-[9mm] w-auto shrink-0" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex items-baseline justify-between gap-[1mm]">
+            <span className="num text-[13pt] font-bold">{formatMoneyShort(item.listPriceCents)}</span>
+            <span className="truncate text-[7pt] font-semibold">
+              {customer.gender[item.gender]}
+              {item.size ? ` · ${customer.size[item.size] ?? item.size}` : ""}
+            </span>
+          </div>
+          <span className="truncate text-[6.5pt]">{item.title}</span>
+          {item.notes?.trim() ? <span className="truncate text-[6pt] italic">{item.notes.trim()}</span> : null}
+        </div>
       </div>
-      <span className="truncate text-[6.5pt]">{item.title}</span>
-      {item.notes?.trim() ? <span className="truncate text-[6pt] italic">{item.notes.trim()}</span> : null}
       {/* Centrado y con aire a los lados: el lector necesita un margen en blanco
           de unos 2.5 mm antes y después de las barras. */}
       <div
