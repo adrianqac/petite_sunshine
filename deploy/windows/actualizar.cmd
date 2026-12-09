@@ -6,7 +6,9 @@ rem Pide permisos de Administrador solo y la ventana nunca se cierra sola, para
 rem que siempre se pueda leer si salio bien o que fallo.
 setlocal
 
-set "REPO=C:\src\petite_sunshine"
+rem Donde esta el clon del repositorio en el servidor (el LEEME sugiere C:\src).
+set "REPO=C:\deploy\petite_sunshine"
+if not exist "%REPO%\deploy\windows\update-from-git.ps1" set "REPO=C:\src\petite_sunshine"
 
 rem fltmc solo responde como Administrador ("net session" falla en algunos Windows).
 fltmc >nul 2>&1
