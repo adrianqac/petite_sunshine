@@ -6,6 +6,7 @@ import { LoginForm } from "@/components/login-form";
 import { Card } from "@/components/ui";
 import { LanguageToggle } from "@/components/language-toggle";
 import { getMessages } from "@/lib/i18n/server";
+import { APP_VERSION } from "@/lib/version";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   if (await getSession()) redirect("/");
@@ -38,6 +39,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <div className="mt-4 flex justify-center">
           <LanguageToggle />
         </div>
+        <p className="num mt-3 text-center text-xs text-muted">v{APP_VERSION}</p>
       </div>
     </main>
   );
